@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Axios 测试页面</title>
+  <style>
+    body { font-family: monospace; padding: 20px; background: #1a1a2e; color: #eee; }
+    button { padding: 10px 20px; margin: 5px; cursor: pointer; background: #667eea; color: #fff; border: none; border-radius: 4px; }
+    pre { background: #111; padding: 10px; overflow-x: auto; white-space: pre-wrap; }
+    .log { margin: 10px 0; padding: 10px; border-left: 4px solid #555; }
+    .pass { border-color: #0f0; }
+    .fail { border-color: #f00; }
+  </style>
+</head>
+<body>
+  <h1>🧪 Axios 请求测试</h1>
+  <button onclick="testFetch()">测试 fetch</button>
+  <button onclick="testAxios()">测试 axios</button>
+  <div id="results"></div>
+
+  <script type="module">
+    import axios from 'https://cdn.jsdelivr.net/npm/axios@1.6.5/dist/esm/axios.min.js';
+
+    window.testFetch = async function() {
+      const div = document.createElement('div');
+      div.className = 'log';
+      div.innerHTML = '<b>fetch 测试中...</b>';
+      document.getElementById('results').prepend(div);
+
+      try {
+        // 1. Login
+        const r1 = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({username: 'admin', password: 'admin123'})
+        });
+        const d1 = await r1.json();
+        const token = d1.access_token;
+
+        div.innerHTML += `<br>登录: ✅ ${r1.status}`;
+
+        // 2. Chat
+        const r2 = await fetch('/api/chat/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({message: '你好'})
+        });
+        const d2 = await r2.json();
+
+        if (r2.ok) {
+          div.className = 'log pass';
+          div.innerHTML += `<br>Chat: ✅ ${r2.status}`;
+          div.innerHTML += `<br>回复: ${d2.response.substring(0, 200)}...`;
+        } else {
+          div.className = 'log fail';
+          div.innerHTML += `<br>Chat: ❌ ${r2.status} ${JSON.stringify(d2)}`;
+        }
+      } catch (e) {
+        div.className = 'log fail';
+        div.innerHTML += `<br>错误: ${e.message}`;
+      }
+    };
+
+    window.testAxios = async function() {
+      const div = document.createElement('div');
+      div.className = 'log';
+      div.innerHTML = '<b>axios 测试中...</b>';
+      document.getElementById('results').prepend(div);
+
+      const api = axios.create({
+        baseURL: '/api',
+        timeout: 30000
+      });
+
+      try {
+        // 1. Login
+        const r1 = await api.post('/auth/login', {username: 'admin', password: 'admin123'});
+        const token = r1.data.access_token;
+
+        div.innerHTML += `<br>登录: ✅ ${r1.status}`;
+
+        // 2. Chat
+        const r2 = await api.post('/chat/chat', {
+          message: '你好',
+          dialog_id: null
+        });
+
+        div.className = 'log pass';
+        div.innerHTML += `<br>Chat: ✅ ${r2.status}`;
+        div.innerHTML += `<br>回复: ${r2.data.response.substring(0, 200)}...`;
+      } catch (e) {
+        div.className = 'log fail';
+        if (e.response) {
+          div.innerHTML += `<br>错误: ${e.response.status} ${JSON.stringify(e.response.data)}`;
+        } else if (e.request) {
+          div.innerHTML += `<br>错误: 请求已发出但无响应 (网络错误)`;
+        } else {
+          div.innerHTML += `<br>错误: ${e.message}`;
+        }
+      }
+    };
+  </script>
+</body>
+</html>

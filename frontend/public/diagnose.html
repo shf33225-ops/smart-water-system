@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>前端连接诊断</title>
+  <style>
+    body { font-family: monospace; padding: 20px; background: #1a1a2e; color: #eee; }
+    .test { margin: 10px 0; padding: 10px; border-left: 4px solid #555; }
+    .pass { border-color: #0f0; }
+    .fail { border-color: #f00; }
+    .pending { border-color: #ff0; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; background: #667eea; color: #fff; border: none; border-radius: 4px; }
+    pre { background: #111; padding: 10px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>🔍 前端连接诊断工具</h1>
+  <button onclick="runTests()">▶ 运行测试</button>
+  <div id="results"></div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+    let token = '';
+
+    function log(id, status, msg) {
+      const div = document.getElementById(id) || document.createElement('div');
+      div.id = id;
+      div.className = 'test ' + status;
+      div.innerHTML = msg;
+      if (!document.getElementById(id)) document.getElementById('results').appendChild(div);
+    }
+
+    async function runTests() {
+      const results = document.getElementById('results');
+      results.innerHTML = '';
+
+      // Test 1: Frontend reachable
+      log('t1', 'pending', '<b>Test 1:</b> 前端服务可达 (localhost:3000)...');
+      try {
+        const r = await fetch('http://localhost:3000/');
+        if (r.ok) log('t1', 'pass', `<b>Test 1: ✅ 通过</b> 前端状态码 ${r.status}`);
+        else log('t1', 'fail', `<b>Test 1: ❌ 失败</b> 状态码 ${r.status}`);
+      } catch (e) {
+        log('t1', 'fail', `<b>Test 1: ❌ 失败</b> ${e.message}`);
+      }
+
+      // Test 2: Backend via proxy
+      log('t2', 'pending', '<b>Test 2:</b> 通过代理访问后端 (/api/health)...');
+      try {
+        const r = await fetch(API_BASE.replace('/api', '') + '/api/../health');
+        // 直接通过 Vite 代理
+        const r2 = await fetch('http://localhost:3000/api/../health');
+        log('t2', 'pass', `<b>Test 2: ✅ 通过</b> ${r2.status}`);
+      } catch (e) {
+        log('t2', 'fail', `<b>Test 2: ❌ 失败</b> ${e.message}`);
+      }
+
+      // Test 3: Login
+      log('t3', 'pending', '<b>Test 3:</b> 登录接口 (/api/auth/login)...');
+      try {
+        const r = await fetch(API_BASE + '/auth/login', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({username: 'admin', password: 'admin123'})
+        });
+        const data = await r.json();
+        if (r.ok && data.access_token) {
+          token = data.access_token;
+          log('t3', 'pass', `<b>Test 3: ✅ 通过</b> Token: ${token.substring(0, 30)}...`);
+        } else {
+          log('t3', 'fail', `<b>Test 3: ❌ 失败</b> ${JSON.stringify(data)}`);
+        }
+      } catch (e) {
+        log('t3', 'fail', `<b>Test 3: ❌ 失败</b> ${e.message}`);
+      }
+
+      // Test 4: Chat (需要 token)
+      if (token) {
+        log('t4', 'pending', '<b>Test 4:</b> 聊天接口 (/api/chat/chat)...');
+        try {
+          const r = await fetch(API_BASE + '/chat/chat', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({message: '你好，请介绍下自己'})
+          });
+          const data = await r.json();
+          if (r.ok) {
+            log('t4', 'pass', `<b>Test 4: ✅ 通过</b> AI回复: ${data.response.substring(0, 100)}...`);
+          } else {
+            log('t4', 'fail', `<b>Test 4: ❌ 失败</b> ${JSON.stringify(data)}`);
+          }
+        } catch (e) {
+          log('t4', 'fail', `<b>Test 4: ❌ 失败</b> ${e.message}`);
+        }
+      }
+
+      // Test 5: Direct backend
+      log('t5', 'pending', '<b>Test 5:</b> 直接访问后端 (localhost:8001/health)...');
+      try {
+        const r = await fetch('http://localhost:8001/health');
+        const data = await r.json();
+        log('t5', 'pass', `<b>Test 5: ✅ 通过</b> ${JSON.stringify(data)}`);
+      } catch (e) {
+        log('t5', 'fail', `<b>Test 5: ❌ 失败</b> ${e.message}`);
+      }
+    }
+  </script>
+</body>
+</html>

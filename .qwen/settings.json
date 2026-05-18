@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(C:\\Users\\沈\\Desktop\\智慧水利应用/**)",
+      "Bash(python *)",
+      "Bash(py *)",
+      "Bash(type *)",
+      "Bash(del *)",
+      "Bash(dir *)",
+      "Bash(tasklist)",
+      "Bash(findstr *)",
+      "Bash(timeout *)",
+      "Bash(\"c:\\users\\沈\\appdata\\local\\programs\\python\\python39\\python.exe\" *)",
+      "Bash(netstat *)",
+      "Bash(taskkill *)"
+    ]
+  },
+  "$version": 4
+}
